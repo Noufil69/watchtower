@@ -30,7 +30,10 @@ async function runOne(target) {
   );
 }
 
-async function main() {
+// Runs one round of checks against every target. Does not touch the pool's
+// lifecycle, so it's safe to call repeatedly from a long-running process
+// (the server's own scheduler) as well as from the one-shot CLI below.
+async function runAllChecks() {
   await ensureSchema();
   for (const target of targets) {
     try {
@@ -39,10 +42,17 @@ async function main() {
       console.error(`[watchtower] ${target.name} failed:`, err.message);
     }
   }
-  await pool.end();
 }
 
-main().catch((err) => {
-  console.error("[watchtower] fatal:", err);
-  process.exit(1);
-});
+// Only run as a standalone script (npm run check) when this file is the
+// actual entry point, not when it's required by server.js.
+if (require.main === module) {
+  runAllChecks()
+    .then(() => pool.end())
+    .catch((err) => {
+      console.error("[watchtower] fatal:", err);
+      process.exit(1);
+    });
+}
+
+module.exports = { runAllChecks };

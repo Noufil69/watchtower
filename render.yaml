@@ -5,30 +5,16 @@ databases:
     user: watchtower
 
 services:
-  # The dashboard + read-only API. Always-on (free web service spins down
-  # after inactivity and wakes on the next request, same as the phishing
-  # detector).
+  # The dashboard + API, and the checks themselves. Render's free Cron Job
+  # plan was discontinued, so this one always-on web service schedules its
+  # own checks internally (every 15 minutes, see src/server.js) instead of
+  # relying on a separate cron service.
   - type: web
     name: watchtower-dashboard
     runtime: node
     plan: free
     buildCommand: npm install
     startCommand: npm start
-    envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: watchtower-db
-          property: connectionString
-
-  # Runs the actual checks on a schedule. Free Render cron jobs run to
-  # completion and exit — they don't need an always-on dyno.
-  - type: cron
-    name: watchtower-checker
-    runtime: node
-    plan: free
-    schedule: "*/15 * * * *"
-    buildCommand: npm install
-    startCommand: npm run check
     envVars:
       - key: DATABASE_URL
         fromDatabase:
