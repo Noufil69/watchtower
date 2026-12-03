@@ -1,6 +1,6 @@
 # Watchtower
 
-A monitoring dashboard for my own live projects — uptime, TLS certificate
+A monitoring dashboard for my own live projects - uptime, TLS certificate
 expiry, and security-header coverage, checked automatically on a schedule
 and shown on one page.
 
@@ -8,15 +8,15 @@ and shown on one page.
 
 I'd already hardened one of my projects (the phishing detector) with rate
 limiting, security headers and a Docker deploy. Watchtower reuses that
-same thinking — but points it at *every* project I run, continuously,
+same thinking - but points it at *every* project I run, continuously,
 instead of being a one-off audit.
 
 ## What it checks, per site
 
-- **Uptime** — is it responding, with what status code and how fast
-- **TLS** — days remaining before the certificate needs renewing
-- **Security headers** — CSP, HSTS, X-Content-Type-Options, X-Frame-Options,
-  Referrer-Policy, Permissions-Policy — scored out of 100, with the exact
+- **Uptime** - is it responding, with what status code and how fast
+- **TLS** - days remaining before the certificate needs renewing
+- **Security headers** - CSP, HSTS, X-Content-Type-Options, X-Frame-Options,
+  Referrer-Policy, Permissions-Policy - scored out of 100, with the exact
   headers that are missing shown on the card (no black-box grade)
 
 ## Stack
