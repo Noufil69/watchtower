@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Watchtower</title>
+<meta name="description" content="Uptime, TLS and security-header monitoring for Noufil Naveed's live projects." />
+<style>
+  :root {
+    --bg: #050505;
+    --surface: #0f0f0f;
+    --fg: #f2f2f0;
+    --muted: #a3a3a0;
+    --faint: #8a8a86;
+    --line: #262624;
+    --line-strong: #3d3d3a;
+    --accent: #f0b429;
+    --up: #3ddc84;
+    --down: #ff5c5c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 48px 24px 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin: 0;
+  }
+  header p {
+    color: var(--muted);
+    margin-top: 10px;
+    max-width: 60ch;
+    line-height: 1.5;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 64px;
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+  .card {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .name { font-weight: 700; font-size: 1.05rem; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-family: ui-monospace, monospace;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .up .dot { background: var(--up); }
+  .down .dot { background: var(--down); }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .stats {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .stats b { color: var(--fg); font-size: 15px; display: block; margin-top: 2px; }
+  .score-bar {
+    margin-top: 16px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .score-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+  .missing {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--faint);
+    line-height: 1.6;
+  }
+  .missing code {
+    background: var(--line);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-family: ui-monospace, monospace;
+  }
+  .empty {
+    color: var(--faint);
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 0;
+  }
+  footer {
+    text-align: center;
+    color: var(--faint);
+    font-size: 12px;
+    padding: 24px;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Watchtower</h1>
+    <p>Live uptime, TLS and security-header monitoring for every site I've shipped — checked automatically, no manual digging.</p>
+  </header>
+  <main id="cards">
+    <p class="empty">Loading…</p>
+  </main>
+  <footer id="generated-at"></footer>
+
+  <script>
+    const HEADER_LABELS = {
+      "content-security-policy": "CSP",
+      "strict-transport-security": "HSTS",
+      "x-content-type-options": "X-Content-Type-Options",
+      "x-frame-options": "X-Frame-Options",
+      "referrer-policy": "Referrer-Policy",
+      "permissions-policy": "Permissions-Policy",
+    };
+
+    function card(entry) {
+      const up = entry.is_up;
+      const score = entry.security_score ?? 0;
+      const missing = (entry.missing_headers || []).map((h) => HEADER_LABELS[h] || h);
+      const certLine = entry.cert_days_remaining == null
+        ? "—"
+        : entry.cert_days_remaining < 14
+          ? `${entry.cert_days_remaining}d (renew soon)`
+          : `${entry.cert_days_remaining}d`;
+
+      return `
+        <div class="card">
+          <div class="card-top">
+            <span class="name">${entry.target_name}</span>
+            <span class="pill ${up ? "up" : "down"}">
+              <span class="dot"></span>${up ? "UP" : "DOWN"}
+            </span>
+          </div>
+          <div class="stats">
+            <div>Response<b>${entry.response_ms != null ? entry.response_ms + "ms" : "—"}</b></div>
+            <div>Status<b>${entry.status_code ?? "—"}</b></div>
+            <div>TLS cert<b>${certLine}</b></div>
+            <div>Security score<b>${up ? score + "/100" : "—"}</b></div>
+          </div>
+          <div class="score-bar"><div class="score-fill" style="width:${up ? score : 0}%"></div></div>
+          ${missing.length && up ? `<div class="missing">Missing: ${missing.map((m) => `<code>${m}</code>`).join(" ")}</div>` : ""}
+          ${entry.error ? `<div class="missing">${entry.error}</div>` : ""}
+        </div>
+      `;
+    }
+
+    async function load() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        const container = document.getElementById("cards");
+        if (!data.latest || data.latest.length === 0) {
+          container.innerHTML = '<p class="empty">No checks recorded yet — the first run populates this.</p>';
+          return;
+        }
+        container.innerHTML = data.latest.map(card).join("");
+        document.getElementById("generated-at").textContent =
+          "Last updated " + new Date(data.generatedAt).toLocaleString();
+      } catch (err) {
+        document.getElementById("cards").innerHTML = '<p class="empty">Could not load status right now.</p>';
+      }
+    }
+
+    load();
+    setInterval(load, 60_000);
+  </script>
+</body>
+</html>

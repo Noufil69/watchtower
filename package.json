@@ -1,0 +1,20 @@
+{
+  "name": "watchtower",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Uptime, TLS and security-header monitoring dashboard for Noufil Naveed's live projects.",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node src/server.js",
+    "start": "node src/server.js",
+    "check": "node src/check.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "pg": "^8.13.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
